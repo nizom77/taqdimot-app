@@ -126,6 +126,7 @@ const tg = window.Telegram && window.Telegram.WebApp;
 const q = new URLSearchParams(location.search);
 const ui = ["uz","ru","en"].includes(q.get("ul")) ? q.get("ul") : "uz";
 const T = S[ui];
+const inTg = !!(tg && typeof tg.sendData === "function" && tg.platform && tg.platform !== "unknown");
 const maxTopic = Math.min(parseInt(q.get("tl")) || 200, 500);
 const freeMax = parseInt(q.get("free")) || 0;
 let prices = (q.get("p") || "8:3000,10:3000,15:3000,20:3000,25:5000,30:5000").split(",")
@@ -185,11 +186,8 @@ function renderThemes() {
 }
 function total() {
   const p = priceOf(st.n);
-  $("total").textContent = fmt(p) + (freeMax && st.n <= freeMax ? "" : "");
-  const go = tg && tg.MainButton;
-  if (go && tg.initData !== undefined && tg.platform !== "unknown") {
-    go.setText(T.go + " · " + fmt(p));
-  } else { $("go").textContent = T.go + " · " + fmt(p); }
+  $("total").textContent = fmt(p);
+  $("go").textContent = T.go + " \u00b7 " + fmt(p);
 }
 function topicOk() {
   const ok = $("topic").value.trim().length >= 3;
@@ -206,8 +204,8 @@ function submit() {
     images: !!$("images").checked && q.get("im") === "1"};
   for (const k of ["author","university","group","teacher"]) d[k] = $(k).value.trim();
   try { localStorage.setItem("cover", JSON.stringify({author: d.author, university: d.university, group: d.group, teacher: d.teacher})); } catch (e) {}
-  if (tg && tg.sendData && tg.initData) tg.sendData(JSON.stringify(d));
-  else window.__sent = d;  // brauzerda sinash uchun
+  if (inTg) tg.sendData(JSON.stringify(d));  // klaviatura tugmasidan ochilganda initData bo'sh bo'ladi, shunga tayanmaymiz
+  else window.__sent = d;  // oddiy brauzerda sinash uchun
 }
 $("topic").addEventListener("input", () => {
   $("cnt").textContent = $("topic").value.length + " / " + maxTopic;
@@ -219,11 +217,9 @@ try {
 } catch (e) {}
 $("cnt").textContent = "0 / " + maxTopic;
 renderLangs(); renderSizes(); renderThemes();
-if (tg && tg.MainButton && tg.initData) {
-  tg.MainButton.show(); tg.MainButton.onClick(submit);
-} else { $("bar").classList.add("show"); $("go").onclick = submit; }
+$("go").onclick = submit;
+$("bar").classList.add("show");
 total();
-$("bar").classList.toggle("show", !(tg && tg.MainButton && tg.initData));
 </script>
 </body>
 </html>
